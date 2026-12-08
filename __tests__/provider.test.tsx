@@ -1,5 +1,9 @@
 import React from 'react';
+import { basename } from 'path';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { LaravelReactI18nProvider, useLaravelReactI18n } from '../src';
 import ReplacementsInterface from '../src/interfaces/replacements';
+import { clientFile } from './jest-setup';
 
 const locales = ['de', 'en', 'fr', 'it', 'nl', 'uk'];
 
@@ -37,4 +41,46 @@ const tChoiceHookCases: [string, number, undefined | ReplacementsInterface, stri
   ['custom.min_left_for_reason', 15, { reason: 'auto logout' }, '15 minutes left for auto logout']
 ];
 
-test.todo('provider testing');
+function Probe() {
+  const { t, loading, setLocale } = useLaravelReactI18n();
+
+  return (
+    <>
+      <div data-testid="output">{loading ? 'loading' : t('30 Days')}</div>
+      <button onClick={() => setLocale('de')}>de</button>
+      <button onClick={() => setLocale('en')}>en</button>
+    </>
+  );
+}
+
+describe('LaravelReactI18nProvider with lazy-loaded files', () => {
+  test('loads each locale once, on mount and when the locale changes', async () => {
+    const loaded: string[] = [];
+    const files = Object.fromEntries(
+      Object.keys(clientFile).map((path) => [
+        path,
+        () => {
+          loaded.push(basename(path));
+          return clientFile[path];
+        }
+      ])
+    );
+
+    render(
+      <LaravelReactI18nProvider locale="en" fallbackLocale="en" files={files}>
+        <Probe />
+      </LaravelReactI18nProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId('output')).toHaveTextContent('30 Days'));
+    expect(loaded).toEqual(['en.json', 'php_en.json']);
+
+    fireEvent.click(screen.getByText('de'));
+    await waitFor(() => expect(screen.getByTestId('output')).toHaveTextContent('30 Tage'));
+    expect(loaded).toEqual(['en.json', 'php_en.json', 'de.json']);
+
+    fireEvent.click(screen.getByText('en'));
+    await waitFor(() => expect(screen.getByTestId('output')).toHaveTextContent('30 Days'));
+    expect(loaded).toEqual(['en.json', 'php_en.json', 'de.json']);
+  });
+});

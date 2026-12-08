@@ -44,7 +44,7 @@ export default {
       })
       .filter((folder) => {
         const phpFiles = fs.readdirSync(path.join(sanitizedDirname, folder));
-        return phpFiles.some((basename) => /\.php$/.test(basename));
+        return phpFiles.some((basename) => basename.endsWith('.php'));
       })
       .sort();
   }

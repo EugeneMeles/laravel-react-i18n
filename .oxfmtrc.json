@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "printWidth": 120,
+  "trailingComma": "none",
+  "sortPackageJson": false,
+  "ignorePatterns": ["__tests__/__mocks__/**"]
+}

@@ -45,7 +45,7 @@ function extract(segments: string[], number: number): string | null {
  * @param number
  */
 function extractFromString(part: string, number: number): string | null {
-  const matches = part.match(/^[{[]([^,{}\[\]]*),?([^{}\[\]]*)[}\]]([\s\S]*)/);
+  const matches = part.match(/^[{[]([^,{}[\]]*),?([^{}[\]]*)[}\]]([\s\S]*)/);
 
   if (!matches) return null;
 

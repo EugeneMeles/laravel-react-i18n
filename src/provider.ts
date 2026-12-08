@@ -39,7 +39,6 @@ const defaultOptions: DefaultOptionsInterface = {
  * Laravel React I18n Provider:
  */
 export default function LaravelReactI18nProvider({ children, ssr, ...currentOptions }: I18nProviderProps) {
-  const [isFirstRender, setIsFirstRender] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(!isServer);
   const [options, setOptions] = useState<DefaultOptionsInterface>({
     ...defaultOptions,
@@ -52,7 +51,7 @@ export default function LaravelReactI18nProvider({ children, ssr, ...currentOpti
     (value) => typeof value === 'object' && value !== null
   );
 
-  const { locale, fallbackLocale } = options;
+  const { locale, fallbackLocale, files } = options;
 
   if (!translation.get(locale)) {
     if (filesAreEagerlyLoaded) {
@@ -70,19 +69,38 @@ export default function LaravelReactI18nProvider({ children, ssr, ...currentOpti
     }
   }
 
+  /**
+   * Fetching locales for client side.
+   */
   useEffect(() => {
-    if (!filesAreEagerlyLoaded) {
-      if (!translation.get(locale)) fetchLocaleClient(locale);
-      if (locale !== fallbackLocale && !translation.get(fallbackLocale)) fetchLocaleClient(fallbackLocale);
+    if (filesAreEagerlyLoaded) return;
+
+    function fetchLocaleClient(locale: string): void {
+      const promises = resolver(files, locale);
+
+      setLoading(true);
+      Promise.all(promises)
+        .then((responses) => {
+          for (const response of responses) {
+            translation.set(locale, {
+              ...translation.get(locale),
+              ...response.default
+            });
+          }
+        })
+        .then(() => setLoading(false));
     }
-  }, [options.locale]);
+
+    if (!translation.get(locale)) fetchLocaleClient(locale);
+    if (locale !== fallbackLocale && !translation.get(fallbackLocale)) fetchLocaleClient(fallbackLocale);
+  }, [files, locale, fallbackLocale, filesAreEagerlyLoaded]);
 
   function fetchLocaleSync(locale: string): void {
     const responses = resolver(options.files, locale);
 
     for (const response of responses) {
       translation.set(locale, {
-        ...(translation.get(locale) || {}),
+        ...translation.get(locale),
         ...response.default
       });
     }
@@ -99,28 +117,6 @@ export default function LaravelReactI18nProvider({ children, ssr, ...currentOpti
   }
 
   /**
-   * Fetching locale for client side.
-   */
-  function fetchLocaleClient(locale: string): void {
-    const promises = resolver(options.files, locale);
-
-    setLoading(true);
-    Promise.all(promises)
-      .then((responses) => {
-        for (const response of responses) {
-          translation.set(locale, {
-            ...(translation.get(locale) || {}),
-            ...response.default
-          });
-        }
-      })
-      .then(() => {
-        if (isFirstRender) setIsFirstRender(false);
-        setLoading(false);
-      });
-  }
-
-  /**
    * Fetching locale for server side.
    */
   function fetchLocaleServer(locale: string): void {
@@ -128,7 +124,7 @@ export default function LaravelReactI18nProvider({ children, ssr, ...currentOpti
 
     for (const response of responses) {
       translation.set(locale, {
-        ...(translation.get(locale) || {}),
+        ...translation.get(locale),
         ...response.default
       });
     }

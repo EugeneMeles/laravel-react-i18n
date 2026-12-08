@@ -2,6 +2,8 @@ import recognizer from '../utils/recognizer';
 
 import LocaleFileInterface from '../interfaces/locale-file';
 
+const getType = (obj: unknown) => Object.prototype.toString.call(obj);
+
 /**
  * Resolver the language file.
  *
@@ -16,8 +18,6 @@ export default function resolver(
 
   const jsonLocale = isJsonLocale(locale) ? files[getJsonFile(locale)] : undefined;
   const phpLocale = isPhpLocale(locale) ? files[getPhpFile(locale)] : undefined;
-
-  const getType = (obj: string) => Object.prototype.toString.call(obj);
 
   if (
     ['[object Promise]', '[object Module]'].includes(getType(jsonLocale)) ||
